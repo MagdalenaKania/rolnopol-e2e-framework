@@ -4,13 +4,13 @@
 
 ## Test Suite Matrix
 
-| ID       | Layer                             | Scenario                                                        | Target Module / Endpoint                    | Status        | Spec File                                                                   |
-| :------- | :-------------------------------- | :-------------------------------------------------------------- | :------------------------------------------ | :------------ | :-------------------------------------------------------------------------- |
-| `TC-001` | UI E2E                            | User registration and login critical path                       | `/register.html`, `/login.html`             | `Implemented` | [tests/ui/auth.spec.ts](../tests/ui/auth.spec.ts)                           |
-| `TC-002` | UI E2E (Hybrid API + UI)          | Create farm field via UI and verify live stats                  | `/staff-fields.html`                        | `Implemented` | [tests/ui/fields-management.spec.ts](../tests/ui/fields-management.spec.ts) |
-| `TC-003` | REST API                          | Fields API authorization & CRUD lifecycle                       | `/api/v1/fields`                            | `Implemented` | [tests/api/fields.api.spec.ts](../tests/api/fields.api.spec.ts)             |
-| `TC-004` | Frontend Integration (Mock Data)  | Render mocked fields list, total area calculation & empty state | `/staff-fields.html` (`GET /api/v1/fields`) | `Planned`     | `tests/integration/fields-mock-data.spec.ts`                                |
-| `TC-005` | Frontend Integration (Mock Error) | Graceful UI error display when fields API returns HTTP 500      | `/staff-fields.html` (`GET /api/v1/fields`) | `Planned`     | `tests/integration/fields-mock-error.spec.ts`                               |
+| ID       | Layer                             | Scenario                                                        | Target Module / Endpoint                    | Status        | Spec File                                                                                   |
+| :------- | :-------------------------------- | :-------------------------------------------------------------- | :------------------------------------------ | :------------ | :------------------------------------------------------------------------------------------ |
+| `TC-001` | UI E2E                            | User registration and login critical path                       | `/register.html`, `/login.html`             | `Implemented` | [tests/ui/auth.spec.ts](../tests/ui/auth.spec.ts)                                           |
+| `TC-002` | UI E2E (Hybrid API + UI)          | Create farm field via UI and verify live stats                  | `/staff-fields.html`                        | `Implemented` | [tests/ui/fields-management.spec.ts](../tests/ui/fields-management.spec.ts)                 |
+| `TC-003` | REST API                          | Fields API authorization & CRUD lifecycle                       | `/api/v1/fields`                            | `Implemented` | [tests/api/fields.api.spec.ts](../tests/api/fields.api.spec.ts)                             |
+| `TC-004` | Frontend Integration (Mock Data)  | Render mocked fields list, total area calculation & empty state | `/staff-fields.html` (`GET /api/v1/fields`) | `Implemented` | [tests/integration/fields-mock-data.spec.ts](../tests/integration/fields-mock-data.spec.ts) |
+| `TC-005` | Frontend Integration (Mock Error) | Graceful UI error display when fields API returns HTTP 500      | `/staff-fields.html` (`GET /api/v1/fields`) | `Planned`     | `tests/integration/fields-mock-error.spec.ts`                                               |
 
 ---
 
@@ -83,6 +83,9 @@
 - **Expected Assertions:**
   - **Scenario A:** Both mocked field names appear in `#fieldsList`; `#fieldsStats` displays `Fields: 2 | Total Area: 20 ha`.
   - **Scenario B:** `#fieldsList` displays `No fields found.`; `#fieldsStats` displays `Fields: 0 | Total Area: 0 ha`.
+- **Implementation Notes:**
+  - Registers `page.route("**/api/v1/fields", ...)` before `goto()` and filters strictly for `GET` requests so `/api/v1/fields/assign` and non-GET calls remain unaffected.
+  - Deterministic mock payloads are centralized in `src/data/fields.mock.ts`.
 
 ---
 
