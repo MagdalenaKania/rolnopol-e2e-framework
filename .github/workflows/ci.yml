@@ -46,30 +46,76 @@ jobs:
     steps:
       - name: Checkout framework repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect non-docs changes
+        id: changes
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "run_e2e=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE_SHA="${{ github.event.pull_request.base.sha }}"
+            HEAD_SHA="${{ github.event.pull_request.head.sha }}"
+          else
+            BASE_SHA="${{ github.event.before }}"
+            HEAD_SHA="${{ github.sha }}"
+          fi
+
+          if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            echo "run_e2e=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          CHANGED_FILES=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
+          echo "Changed files:"
+          echo "$CHANGED_FILES"
+
+          NON_DOCS=$(echo "$CHANGED_FILES" | grep -Ev '(^docs/|\.md$)' || true)
+          if [ -n "$NON_DOCS" ]; then
+            echo "run_e2e=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_e2e=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Skip notice (docs-only change)
+        if: steps.changes.outputs.run_e2e != 'true'
+        run: |
+          echo "Docs-only change detected (*.md / docs/**). Skipping Rolnopol SUT boot and Playwright E2E suite."
+          echo "Docs-only change detected — Playwright E2E execution skipped while keeping required status checks green." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Checkout Rolnopol SUT
+        if: steps.changes.outputs.run_e2e == 'true'
         uses: actions/checkout@v4
         with:
           repository: jaktestowac/rolnopol
           path: .rolnopol
 
       - name: Setup Node.js
+        if: steps.changes.outputs.run_e2e == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
 
       - name: Install framework dependencies
+        if: steps.changes.outputs.run_e2e == 'true'
         run: npm ci
 
       - name: Install Playwright Chromium browser
+        if: steps.changes.outputs.run_e2e == 'true'
         run: npx playwright install --with-deps chromium
 
       - name: Install Rolnopol SUT dependencies
+        if: steps.changes.outputs.run_e2e == 'true'
         working-directory: .rolnopol
         run: npm ci
 
       - name: Start Rolnopol SUT and wait for healthcheck
+        if: steps.changes.outputs.run_e2e == 'true'
         run: |
           (cd .rolnopol && nohup npm start > ../rolnopol.log 2>&1 &)
           for i in $(seq 1 30); do
@@ -84,6 +130,7 @@ jobs:
           exit 1
 
       - name: Run Playwright test suite
+        if: steps.changes.outputs.run_e2e == 'true'
         env:
           CI: "true"
           TEST_ENV: ci
@@ -92,7 +139,7 @@ jobs:
         run: npm test
 
       - name: Upload Playwright HTML report
-        if: always()
+        if: always() && steps.changes.outputs.run_e2e == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
@@ -101,7 +148,7 @@ jobs:
           retention-days: 14
 
       - name: Upload failure traces and screenshots
-        if: failure()
+        if: failure() && steps.changes.outputs.run_e2e == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: test-results
@@ -110,7 +157,7 @@ jobs:
           retention-days: 14
 
       - name: Upload Rolnopol server logs on failure
-        if: failure()
+        if: failure() && steps.changes.outputs.run_e2e == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: rolnopol-logs
