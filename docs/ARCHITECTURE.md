@@ -63,6 +63,6 @@ flowchart TD
 
 - **Context:** AI coding assistants benefit from live browser inspection via MCP, whereas CI/CD pipelines must be fast, deterministic, and free of external LLM dependencies.
 - **Decision:**
-  - **Authoring / Debugging:** Provide portable `.mcp.json` configuring `@playwright/mcp` alongside `AGENTS.md` and `.agents/skills/` to assist developers with locator discovery and flaky-test triage.
+  - **Authoring / Debugging:** Provide portable `.mcp.json` configuring `@playwright/mcp` and the remote GitHub MCP server (referencing `${GITHUB_PERSONAL_ACCESS_TOKEN}` with zero hardcoded secrets) alongside `AGENTS.md` and `.agents/skills/` to assist developers with locator discovery, CI triage, and flaky-test debugging.
   - **CI Execution:** Boot `jaktestowac/rolnopol` directly inside the GitHub Actions runner on `http://localhost:3000` and execute purely deterministic Playwright specs.
 - **Consequences:** Zero cold-start flakiness from external free-tier hosting, clean per-run JSON database state, and zero runtime coupling to AI tooling.
