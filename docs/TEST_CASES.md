@@ -4,13 +4,13 @@
 
 ## Test Suite Matrix
 
-| ID       | Layer                             | Scenario                                                        | Target Module / Endpoint                    | Status        | Spec File                                         |
-| :------- | :-------------------------------- | :-------------------------------------------------------------- | :------------------------------------------ | :------------ | :------------------------------------------------ |
-| `TC-001` | UI E2E                            | User registration and login critical path                       | `/register.html`, `/login.html`             | `Implemented` | [tests/ui/auth.spec.ts](../tests/ui/auth.spec.ts) |
-| `TC-002` | UI E2E (Hybrid API + UI)          | Create farm field via UI and verify live stats                  | `/staff-fields.html`                        | `Planned`     | `tests/ui/fields-management.spec.ts`              |
-| `TC-003` | REST API                          | Fields API authorization & CRUD lifecycle                       | `/api/v1/fields`                            | `Planned`     | `tests/api/fields.api.spec.ts`                    |
-| `TC-004` | Frontend Integration (Mock Data)  | Render mocked fields list, total area calculation & empty state | `/staff-fields.html` (`GET /api/v1/fields`) | `Planned`     | `tests/integration/fields-mock-data.spec.ts`      |
-| `TC-005` | Frontend Integration (Mock Error) | Graceful UI error display when fields API returns HTTP 500      | `/staff-fields.html` (`GET /api/v1/fields`) | `Planned`     | `tests/integration/fields-mock-error.spec.ts`     |
+| ID       | Layer                             | Scenario                                                        | Target Module / Endpoint                    | Status        | Spec File                                                                   |
+| :------- | :-------------------------------- | :-------------------------------------------------------------- | :------------------------------------------ | :------------ | :-------------------------------------------------------------------------- |
+| `TC-001` | UI E2E                            | User registration and login critical path                       | `/register.html`, `/login.html`             | `Implemented` | [tests/ui/auth.spec.ts](../tests/ui/auth.spec.ts)                           |
+| `TC-002` | UI E2E (Hybrid API + UI)          | Create farm field via UI and verify live stats                  | `/staff-fields.html`                        | `Implemented` | [tests/ui/fields-management.spec.ts](../tests/ui/fields-management.spec.ts) |
+| `TC-003` | REST API                          | Fields API authorization & CRUD lifecycle                       | `/api/v1/fields`                            | `Planned`     | `tests/api/fields.api.spec.ts`                                              |
+| `TC-004` | Frontend Integration (Mock Data)  | Render mocked fields list, total area calculation & empty state | `/staff-fields.html` (`GET /api/v1/fields`) | `Planned`     | `tests/integration/fields-mock-data.spec.ts`                                |
+| `TC-005` | Frontend Integration (Mock Error) | Graceful UI error display when fields API returns HTTP 500      | `/staff-fields.html` (`GET /api/v1/fields`) | `Planned`     | `tests/integration/fields-mock-error.spec.ts`                               |
 
 ---
 
@@ -49,6 +49,8 @@
   - Newly created field (`name` and `area` in `ha`) is visible inside `#fieldsList`.
   - `#fieldsStats` updates to display `Fields: 1` and `Total Area: <area> ha`.
   - Reloading `/staff-fields.html` persists the created field from the backend.
+- **Implementation Notes:**
+  - Provisions an isolated per-test user via the `authenticatedPage` fixture (`POST /api/v1/register` + browser session cookies) to guarantee safe `fullyParallel: true` execution without clicking through registration UI.
 
 ---
 
