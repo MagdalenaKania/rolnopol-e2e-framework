@@ -6,6 +6,7 @@ import {
   type AuthUser,
   type RegisterPayload,
 } from "@api/auth.api-client";
+import { FieldsApiClient } from "@api/fields.api-client";
 import { NavbarComponent } from "@components/navbar.component";
 import { env } from "@config/env";
 import { createUniqueUser } from "@data/user.factory";
@@ -22,6 +23,7 @@ export interface AuthenticatedUserContext {
 
 export interface FrameworkFixtures {
   authApi: AuthApiClient;
+  fieldsApi: FieldsApiClient;
   navbar: NavbarComponent;
   registerPage: RegisterPage;
   loginPage: LoginPage;
@@ -36,6 +38,10 @@ export interface FrameworkFixtures {
 export const test = base.extend<FrameworkFixtures>({
   authApi: async ({ request }, use) => {
     await use(new AuthApiClient(request));
+  },
+
+  fieldsApi: async ({ request }, use) => {
+    await use(new FieldsApiClient(request));
   },
 
   navbar: async ({ page }, use) => {
