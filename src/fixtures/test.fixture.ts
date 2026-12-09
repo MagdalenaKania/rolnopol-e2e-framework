@@ -11,6 +11,7 @@ import { env } from "@config/env";
 import { createUniqueUser } from "@data/user.factory";
 import { LoginPage } from "@pages/login.page";
 import { RegisterPage } from "@pages/register.page";
+import { StaffFieldsPage } from "@pages/staff-fields.page";
 
 export interface AuthenticatedUserContext {
   credentials: RegisterPayload;
@@ -24,6 +25,7 @@ export interface FrameworkFixtures {
   navbar: NavbarComponent;
   registerPage: RegisterPage;
   loginPage: LoginPage;
+  staffFieldsPage: StaffFieldsPage;
   authenticatedUser: AuthenticatedUserContext;
   authenticatedPage: Page;
 }
@@ -46,6 +48,10 @@ export const test = base.extend<FrameworkFixtures>({
 
   loginPage: async ({ page }, use) => {
     await use(new LoginPage(page));
+  },
+
+  staffFieldsPage: async ({ authenticatedPage }, use) => {
+    await use(new StaffFieldsPage(authenticatedPage));
   },
 
   authenticatedUser: async ({ authApi }, use) => {
