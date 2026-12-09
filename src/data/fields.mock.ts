@@ -14,3 +14,7 @@ export const MOCK_FIELDS_SUCCESS_BODY = {
 export const MOCK_FIELDS_EMPTY_BODY = {
   data: [] as FieldEntity[],
 };
+
+export const MOCK_FIELDS_SERVER_ERROR_BODY = {
+  error: "Simulated internal server error",
+};
