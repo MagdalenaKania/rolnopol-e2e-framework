@@ -4,13 +4,13 @@
 
 ## Test Suite Matrix
 
-| ID       | Layer                             | Scenario                                                        | Target Module / Endpoint                    | Status    | Spec File                                     |
-| :------- | :-------------------------------- | :-------------------------------------------------------------- | :------------------------------------------ | :-------- | :-------------------------------------------- |
-| `TC-001` | UI E2E                            | User registration and login critical path                       | `/register.html`, `/login.html`             | `Planned` | `tests/ui/auth.spec.ts`                       |
-| `TC-002` | UI E2E (Hybrid API + UI)          | Create farm field via UI and verify live stats                  | `/staff-fields.html`                        | `Planned` | `tests/ui/fields-management.spec.ts`          |
-| `TC-003` | REST API                          | Fields API authorization & CRUD lifecycle                       | `/api/v1/fields`                            | `Planned` | `tests/api/fields.api.spec.ts`                |
-| `TC-004` | Frontend Integration (Mock Data)  | Render mocked fields list, total area calculation & empty state | `/staff-fields.html` (`GET /api/v1/fields`) | `Planned` | `tests/integration/fields-mock-data.spec.ts`  |
-| `TC-005` | Frontend Integration (Mock Error) | Graceful UI error display when fields API returns HTTP 500      | `/staff-fields.html` (`GET /api/v1/fields`) | `Planned` | `tests/integration/fields-mock-error.spec.ts` |
+| ID       | Layer                             | Scenario                                                        | Target Module / Endpoint                    | Status        | Spec File                                         |
+| :------- | :-------------------------------- | :-------------------------------------------------------------- | :------------------------------------------ | :------------ | :------------------------------------------------ |
+| `TC-001` | UI E2E                            | User registration and login critical path                       | `/register.html`, `/login.html`             | `Implemented` | [tests/ui/auth.spec.ts](../tests/ui/auth.spec.ts) |
+| `TC-002` | UI E2E (Hybrid API + UI)          | Create farm field via UI and verify live stats                  | `/staff-fields.html`                        | `Planned`     | `tests/ui/fields-management.spec.ts`              |
+| `TC-003` | REST API                          | Fields API authorization & CRUD lifecycle                       | `/api/v1/fields`                            | `Planned`     | `tests/api/fields.api.spec.ts`                    |
+| `TC-004` | Frontend Integration (Mock Data)  | Render mocked fields list, total area calculation & empty state | `/staff-fields.html` (`GET /api/v1/fields`) | `Planned`     | `tests/integration/fields-mock-data.spec.ts`      |
+| `TC-005` | Frontend Integration (Mock Error) | Graceful UI error display when fields API returns HTTP 500      | `/staff-fields.html` (`GET /api/v1/fields`) | `Planned`     | `tests/integration/fields-mock-error.spec.ts`     |
 
 ---
 
@@ -30,6 +30,9 @@
   - Registration completes without validation or server errors.
   - Login redirects/navigates to authenticated view and displays authenticated navigation state (e.g., links to `/profile.html` / `/staff-fields.html` or logout control).
   - `rolnopolToken` cookie is present in the browser context.
+- **Implementation Notes:**
+  - Rolnopol's `POST /api/v1/register` initializes user lifecycle data (~3s) and then waits ~2s before redirecting from `/register.html` to `/login.html`, so the test asserts the success alert and allows a 10s URL transition timeout (without arbitrary sleeps).
+  - Successful login redirects to `/profile.html` while setting `rolnopolToken` and `rolnopolIsLogged` cookies.
 
 ---
 

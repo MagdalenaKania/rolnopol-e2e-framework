@@ -6,8 +6,11 @@ import {
   type AuthUser,
   type RegisterPayload,
 } from "@api/auth.api-client";
+import { NavbarComponent } from "@components/navbar.component";
 import { env } from "@config/env";
 import { createUniqueUser } from "@data/user.factory";
+import { LoginPage } from "@pages/login.page";
+import { RegisterPage } from "@pages/register.page";
 
 export interface AuthenticatedUserContext {
   credentials: RegisterPayload;
@@ -18,16 +21,31 @@ export interface AuthenticatedUserContext {
 
 export interface FrameworkFixtures {
   authApi: AuthApiClient;
+  navbar: NavbarComponent;
+  registerPage: RegisterPage;
+  loginPage: LoginPage;
   authenticatedUser: AuthenticatedUserContext;
   authenticatedPage: Page;
 }
 
 /**
- * Custom Playwright fixtures providing API clients and per-test isolated user sessions.
+ * Custom Playwright fixtures providing POMs, API clients, and isolated user sessions.
  */
 export const test = base.extend<FrameworkFixtures>({
   authApi: async ({ request }, use) => {
     await use(new AuthApiClient(request));
+  },
+
+  navbar: async ({ page }, use) => {
+    await use(new NavbarComponent(page));
+  },
+
+  registerPage: async ({ page }, use) => {
+    await use(new RegisterPage(page));
+  },
+
+  loginPage: async ({ page }, use) => {
+    await use(new LoginPage(page));
   },
 
   authenticatedUser: async ({ authApi }, use) => {
@@ -50,10 +68,26 @@ export const test = base.extend<FrameworkFixtures>({
   },
 
   authenticatedPage: async ({ context, page, authenticatedUser }, use) => {
+    const label = authenticatedUser.user.displayedName || authenticatedUser.user.email;
     const cookies = [
       {
         name: "rolnopolToken",
         value: authenticatedUser.token,
+        url: env.BASE_URL,
+      },
+      {
+        name: "rolnopolIsLogged",
+        value: "true",
+        url: env.BASE_URL,
+      },
+      {
+        name: "rolnopolUserLabel",
+        value: label,
+        url: env.BASE_URL,
+      },
+      {
+        name: "rolnopolUserId",
+        value: String(authenticatedUser.user.id),
         url: env.BASE_URL,
       },
     ];

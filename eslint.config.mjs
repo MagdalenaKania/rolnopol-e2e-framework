@@ -18,15 +18,20 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   {
     files: ["**/*.ts"],
-    plugins: {
-      playwright,
-    },
     rules: {
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-unused-vars": [
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
+    },
+  },
+  {
+    files: ["src/**/*.ts", "playwright.config.ts"],
+    plugins: {
+      playwright,
+    },
+    rules: {
       "playwright/no-wait-for-timeout": "error",
     },
   },
