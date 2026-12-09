@@ -89,7 +89,7 @@ jobs:
           TEST_ENV: ci
           BASE_URL: http://localhost:3000
           API_BASE_URL: http://localhost:3000/api/v1
-        run: npx playwright test --pass-with-no-tests
+        run: npm test
 
       - name: Upload Playwright HTML report
         if: always()
