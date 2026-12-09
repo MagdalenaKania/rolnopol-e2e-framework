@@ -190,7 +190,8 @@ To support modern AI-assisted QA workflows without compromising test determinism
 
 - **Self-contained SUT lifecycle:** CI boots a fresh `jaktestowac/rolnopol` instance per run rather than targeting a free-tier remote deployment, preventing cold-start flakiness and cross-run JSON database drift. Remote targets remain supported via `BASE_URL` / `API_BASE_URL` in `.env`.
 - **Browser matrix:** Configured for Desktop Chromium (`chromium` + `api` projects) to optimize CI feedback speed; additional browsers (`firefox`, `webkit`) can be added directly in `playwright.config.ts`.
-- **Parallel isolation:** Every test registers an isolated user via `POST /api/v1/register` instead of mutating shared demo accounts, keeping `fullyParallel: true` safe.
+- **Parallel isolation:** Every test registers an isolated user via `POST /api/v1/register` instead of mutating shared demo accounts (with automatic `DELETE /api/v1/users/profile` teardown in fixture cleanup), keeping `fullyParallel: true` safe.
+- **SUT rate-limit awareness:** Rolnopol enforces a `100 requests / 30s` per-IP API rate limit (`RATE_LIMIT_MAX_REQUESTS = 100`), which is why CI caps execution at `workers: 2` and repeated stress runs (`--repeat-each`) should be scoped per spec or spaced across 30-second windows.
 - **Observed SUT behaviors:**
   - `POST /api/v1/register` initializes user lifecycle data (~3s) followed by a ~2s client redirect delay before navigating to `/login.html` (`TC-001` asserts the success toast and allows a 10s URL transition timeout without arbitrary `waitForTimeout`).
   - `/staff-fields.html` (`staff-fields.js`) instantiates `ApiService` without `EventBus` and falls back to `"No fields found."` after `_renderFieldsPage()` completes, even when `GET /api/v1/fields` returns HTTP `500` (documented in `docs/TEST_CASES.md` under `TC-005`).

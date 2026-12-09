@@ -51,4 +51,8 @@ export class AuthApiClient extends BaseApiClient {
   async authorize(token?: string): Promise<APIResponse> {
     return this.get("/authorization", { token });
   }
+
+  async deleteProfile(token: string): Promise<APIResponse> {
+    return this.delete("/users/profile", { token });
+  }
 }

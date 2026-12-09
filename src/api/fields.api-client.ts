@@ -1,13 +1,29 @@
 import { type APIResponse } from "@playwright/test";
+import { z } from "zod";
 import { BaseApiClient } from "@api/base.api-client";
 import { type FieldPayload } from "@data/field.factory";
 
-export interface FieldEntity {
-  id: number;
-  userId?: number;
-  name: string;
-  area: number;
-}
+export const fieldEntitySchema = z.object({
+  id: z.number().int().positive(),
+  userId: z.number().int().positive().optional(),
+  name: z.string().min(1),
+  area: z.number().positive(),
+});
+
+export const fieldItemResponseSchema = z.object({
+  data: fieldEntitySchema,
+  message: z.string().optional(),
+});
+
+export const fieldsListResponseSchema = z.object({
+  data: z.array(fieldEntitySchema),
+});
+
+export const apiErrorResponseSchema = z.object({
+  error: z.string().min(1),
+});
+
+export type FieldEntity = z.infer<typeof fieldEntitySchema>;
 
 export type UpdateFieldPayload = Partial<FieldPayload>;
 

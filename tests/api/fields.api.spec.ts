@@ -1,5 +1,9 @@
-import { type ApiEnvelope } from "@api/auth.api-client";
-import { type FieldEntity, FieldsApiClient } from "@api/fields.api-client";
+import {
+  apiErrorResponseSchema,
+  fieldItemResponseSchema,
+  FieldsApiClient,
+  fieldsListResponseSchema,
+} from "@api/fields.api-client";
 import { createFieldPayload } from "@data/field.factory";
 import { expect, test } from "@fixtures/test.fixture";
 
@@ -9,93 +13,100 @@ test.describe("Fields REST API", () => {
     fieldsApi,
     authenticatedUser,
   }) => {
-    // 1. Unauthorized access with a clean cookie-free context returns 401
-    const anonContext = await playwright.request.newContext();
-    try {
-      const anonFieldsApi = new FieldsApiClient(anonContext);
-      const unauthResponse = await anonFieldsApi.list();
-      expect(unauthResponse.status()).toBe(401);
-      const unauthBody = (await unauthResponse.json()) as ApiEnvelope<unknown>;
-      expect(unauthBody.error).toBe("Access token required");
-    } finally {
-      await anonContext.dispose();
-    }
-
-    // 2. Invalid session token returns 403
-    const invalidTokenResponse = await fieldsApi.list("invalid-token-value");
-    expect(invalidTokenResponse.status()).toBe(403);
-    const invalidTokenBody = (await invalidTokenResponse.json()) as ApiEnvelope<unknown>;
-    expect(invalidTokenBody.error).toBe("Invalid or expired token");
-
-    // 3. Create field (POST /api/v1/fields)
-    const initialField = createFieldPayload();
-    const createResponse = await fieldsApi.create(initialField, authenticatedUser.token);
-    expect(createResponse.status()).toBe(201);
-
-    const createBody = (await createResponse.json()) as ApiEnvelope<FieldEntity>;
-    const createdField = createBody.data;
-    expect(createdField).toBeDefined();
-    expect(typeof createdField?.id).toBe("number");
-    expect(createdField?.id).toBeGreaterThan(0);
-    expect(createdField?.name).toBe(initialField.name);
-    expect(createdField?.area).toBe(initialField.area);
-
-    const fieldId = createdField!.id;
-
-    // 4. Read fields (GET /api/v1/fields)
-    const listResponse = await fieldsApi.list(authenticatedUser.token);
-    expect(listResponse.status()).toBe(200);
-
-    const listBody = (await listResponse.json()) as ApiEnvelope<FieldEntity[]>;
-    expect(Array.isArray(listBody.data)).toBe(true);
-    expect(listBody.data).toContainEqual(
-      expect.objectContaining({
-        id: fieldId,
-        name: initialField.name,
-        area: initialField.area,
-      }),
-    );
-
-    // 5. Update field (PUT /api/v1/fields/:id)
-    const updatedPayload = createFieldPayload({ area: 24.75 });
-    const updateResponse = await fieldsApi.update(fieldId, updatedPayload, authenticatedUser.token);
-    expect(updateResponse.status()).toBe(200);
-
-    const updateBody = (await updateResponse.json()) as ApiEnvelope<FieldEntity>;
-    expect(updateBody.data).toMatchObject({
-      id: fieldId,
-      name: updatedPayload.name,
-      area: updatedPayload.area,
+    await test.step("1. Reject unauthenticated GET with 401", async () => {
+      const anonContext = await playwright.request.newContext();
+      try {
+        const anonFieldsApi = new FieldsApiClient(anonContext);
+        const unauthResponse = await anonFieldsApi.list();
+        expect(unauthResponse.status()).toBe(401);
+        const unauthBody = apiErrorResponseSchema.parse(await unauthResponse.json());
+        expect(unauthBody.error).toBe("Access token required");
+      } finally {
+        await anonContext.dispose();
+      }
     });
 
-    const listAfterUpdateResponse = await fieldsApi.list(authenticatedUser.token);
-    expect(listAfterUpdateResponse.status()).toBe(200);
-    const listAfterUpdateBody = (await listAfterUpdateResponse.json()) as ApiEnvelope<
-      FieldEntity[]
-    >;
-    expect(listAfterUpdateBody.data).toContainEqual(
-      expect.objectContaining({
+    await test.step("2. Reject invalid token with 403", async () => {
+      const invalidTokenResponse = await fieldsApi.list("invalid-token-value");
+      expect(invalidTokenResponse.status()).toBe(403);
+      const invalidTokenBody = apiErrorResponseSchema.parse(await invalidTokenResponse.json());
+      expect(invalidTokenBody.error).toBe("Invalid or expired token");
+    });
+
+    const initialField = createFieldPayload();
+    let fieldId = 0;
+
+    await test.step("3. Create a farm field (POST 201)", async () => {
+      const createResponse = await fieldsApi.create(initialField, authenticatedUser.token);
+      expect(createResponse.status()).toBe(201);
+
+      const createBody = fieldItemResponseSchema.parse(await createResponse.json());
+      expect(createBody.data.name).toBe(initialField.name);
+      expect(createBody.data.area).toBe(initialField.area);
+      fieldId = createBody.data.id;
+    });
+
+    await test.step("4. Read created field from list (GET 200)", async () => {
+      const listResponse = await fieldsApi.list(authenticatedUser.token);
+      expect(listResponse.status()).toBe(200);
+
+      const listBody = fieldsListResponseSchema.parse(await listResponse.json());
+      expect(listBody.data).toContainEqual(
+        expect.objectContaining({
+          id: fieldId,
+          name: initialField.name,
+          area: initialField.area,
+        }),
+      );
+    });
+
+    await test.step("5. Update field and verify persistence (PUT 200)", async () => {
+      const updatedPayload = createFieldPayload({ area: 24.75 });
+      const updateResponse = await fieldsApi.update(
+        fieldId,
+        updatedPayload,
+        authenticatedUser.token,
+      );
+      expect(updateResponse.status()).toBe(200);
+
+      const updateBody = fieldItemResponseSchema.parse(await updateResponse.json());
+      expect(updateBody.data).toMatchObject({
         id: fieldId,
         name: updatedPayload.name,
         area: updatedPayload.area,
-      }),
-    );
+      });
 
-    // 6. Negative ID validation (DELETE /api/v1/fields/invalid-id)
-    const invalidIdResponse = await fieldsApi.remove("invalid-id", authenticatedUser.token);
-    expect(invalidIdResponse.status()).toBe(400);
-    const invalidIdBody = (await invalidIdResponse.json()) as ApiEnvelope<unknown>;
-    expect(invalidIdBody.error).toMatch(/Invalid id format/i);
+      const listAfterUpdateResponse = await fieldsApi.list(authenticatedUser.token);
+      expect(listAfterUpdateResponse.status()).toBe(200);
+      const listAfterUpdateBody = fieldsListResponseSchema.parse(
+        await listAfterUpdateResponse.json(),
+      );
+      expect(listAfterUpdateBody.data).toContainEqual(
+        expect.objectContaining({
+          id: fieldId,
+          name: updatedPayload.name,
+          area: updatedPayload.area,
+        }),
+      );
+    });
 
-    // 7. Delete field (DELETE /api/v1/fields/:id) and confirm removal
-    const deleteResponse = await fieldsApi.remove(fieldId, authenticatedUser.token);
-    expect(deleteResponse.status()).toBe(200);
+    await test.step("6. Reject invalid field ID format (DELETE 400)", async () => {
+      const invalidIdResponse = await fieldsApi.remove("invalid-id", authenticatedUser.token);
+      expect(invalidIdResponse.status()).toBe(400);
+      const invalidIdBody = apiErrorResponseSchema.parse(await invalidIdResponse.json());
+      expect(invalidIdBody.error).toMatch(/Invalid id format/i);
+    });
 
-    const listAfterDeleteResponse = await fieldsApi.list(authenticatedUser.token);
-    expect(listAfterDeleteResponse.status()).toBe(200);
-    const listAfterDeleteBody = (await listAfterDeleteResponse.json()) as ApiEnvelope<
-      FieldEntity[]
-    >;
-    expect(listAfterDeleteBody.data?.some((item) => item.id === fieldId)).toBe(false);
+    await test.step("7. Delete field and verify removal (DELETE 200)", async () => {
+      const deleteResponse = await fieldsApi.remove(fieldId, authenticatedUser.token);
+      expect(deleteResponse.status()).toBe(200);
+
+      const listAfterDeleteResponse = await fieldsApi.list(authenticatedUser.token);
+      expect(listAfterDeleteResponse.status()).toBe(200);
+      const listAfterDeleteBody = fieldsListResponseSchema.parse(
+        await listAfterDeleteResponse.json(),
+      );
+      expect(listAfterDeleteBody.data.some((item) => item.id === fieldId)).toBe(false);
+    });
   });
 });

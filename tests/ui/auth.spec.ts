@@ -11,26 +11,33 @@ test.describe("Authentication UI flow", () => {
   }) => {
     const user = createUniqueUser();
 
-    await registerPage.goto();
-    await registerPage.register(user);
+    await test.step("Register a new isolated user account", async () => {
+      await registerPage.goto();
+      await registerPage.register(user);
 
-    await expect(page.getByRole("alert")).toContainText("Registration successful!");
-    await expect(page).toHaveURL(/\/login\.html$/, { timeout: 10_000 });
-
-    await loginPage.login({
-      email: user.email,
-      password: user.password,
+      await expect(registerPage.alertBanner).toContainText("Registration successful!");
+      await expect(page).toHaveURL(/\/login\.html$/, { timeout: 10_000 });
     });
 
-    await expect(page).toHaveURL(/\/profile\.html$/, { timeout: 10_000 });
-    await expect(navbar.logoutButton).toBeVisible();
-    await expect(navbar.welcomeText).toContainText(user.displayedName ?? user.email);
+    await test.step("Log in with the newly registered credentials", async () => {
+      await loginPage.login({
+        email: user.email,
+        password: user.password,
+      });
 
-    const cookies = await context.cookies();
-    const tokenCookie = cookies.find((cookie) => cookie.name === "rolnopolToken");
-    const isLoggedCookie = cookies.find((cookie) => cookie.name === "rolnopolIsLogged");
+      await expect(page).toHaveURL(/\/profile\.html$/, { timeout: 10_000 });
+    });
 
-    expect(tokenCookie?.value).toBeTruthy();
-    expect(isLoggedCookie?.value).toBe("true");
+    await test.step("Verify authenticated navigation and persisted session cookies", async () => {
+      await expect(navbar.logoutButton).toBeVisible();
+      await expect(navbar.welcomeText).toContainText(user.displayedName ?? user.email);
+
+      const cookies = await context.cookies();
+      const tokenCookie = cookies.find((cookie) => cookie.name === "rolnopolToken");
+      const isLoggedCookie = cookies.find((cookie) => cookie.name === "rolnopolIsLogged");
+
+      expect(tokenCookie?.value).toBeTruthy();
+      expect(isLoggedCookie?.value).toBe("true");
+    });
   });
 });

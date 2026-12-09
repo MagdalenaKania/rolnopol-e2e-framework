@@ -1,15 +1,17 @@
-import { type Page } from "@playwright/test";
+import { type Locator, type Page } from "@playwright/test";
 
 /**
  * Base Page Object providing shared navigation and page metadata helpers.
  */
 export abstract class BasePage {
   protected readonly page: Page;
+  readonly alertBanner: Locator;
 
   abstract readonly path: string;
 
   constructor(page: Page) {
     this.page = page;
+    this.alertBanner = page.getByRole("alert");
   }
 
   /**

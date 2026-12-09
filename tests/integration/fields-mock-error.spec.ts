@@ -1,4 +1,4 @@
-import { MOCK_FIELDS_SERVER_ERROR_BODY } from "@data/fields.mock";
+import { MOCK_FIELDS_SERVER_ERROR_BODY, mockGetFields } from "@data/fields.mock";
 import { expect, test } from "@fixtures/test.fixture";
 
 test.describe("TC-005: Fields frontend integration error handling", () => {
@@ -11,17 +11,9 @@ test.describe("TC-005: Fields frontend integration error handling", () => {
       pageErrors.push(error);
     });
 
-    await authenticatedPage.route("**/api/v1/fields", async (route) => {
-      if (route.request().method() !== "GET") {
-        await route.fallback();
-        return;
-      }
-
-      await route.fulfill({
-        status: 500,
-        contentType: "application/json",
-        body: JSON.stringify(MOCK_FIELDS_SERVER_ERROR_BODY),
-      });
+    await mockGetFields(authenticatedPage, {
+      status: 500,
+      body: MOCK_FIELDS_SERVER_ERROR_BODY,
     });
 
     const fieldsErrorResponsePromise = authenticatedPage.waitForResponse(
