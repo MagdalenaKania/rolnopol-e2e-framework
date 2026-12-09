@@ -17,10 +17,10 @@ export class NavbarComponent {
     this.loginLink = header.getByRole("link", { name: "Login" });
     this.registerLink = header.getByRole("link", { name: "Register" });
     this.profileLink = header.getByRole("link", { name: "Profile" });
-    this.staffFieldsLink = header.getByRole("link", { name: "Staff & Fields" });
+    this.staffFieldsLink = header.getByRole("link", { name: "Staff & Fields Management" });
     this.marketplaceLink = header.getByRole("link", { name: "Marketplace" });
     this.logoutButton = header.getByRole("button", { name: "Logout" });
-    this.welcomeText = header.locator(".nav__welcome");
+    this.welcomeText = this.profileLink;
   }
 
   /**
