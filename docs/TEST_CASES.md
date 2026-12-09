@@ -50,7 +50,7 @@
   - `#fieldsStats` updates to display `Fields: 1` and `Total Area: <area> ha`.
   - Reloading `/staff-fields.html` persists the created field from the backend.
 - **Implementation Notes:**
-  - Provisions an isolated per-test user via the `authenticatedPage` fixture (`POST /api/v1/register` + browser session cookies) to guarantee safe `fullyParallel: true` execution without clicking through registration UI.
+  - Provisions an isolated per-test user via the `authenticatedPage` fixture (`POST /api/v1/register` + browser session cookies) and automatically tears down the user via `DELETE /api/v1/users/profile` in fixture cleanup to guarantee safe `fullyParallel: true` execution without stale state.
 
 ---
 
@@ -67,8 +67,8 @@
   5. **Delete (`DELETE /api/v1/fields/:id`):** Returns HTTP `200`, and subsequent `GET /api/v1/fields` confirms the deleted field is no longer returned.
   6. **Negative ID validation:** Calling `DELETE /api/v1/fields/invalid-id` returns HTTP `400` (`Invalid ID format`).
 - **Implementation Notes:**
-  - Executes in Playwright's browserless `api` project (`tests/api/*.api.spec.ts`).
-  - Uses a clean cookie-free `APIRequestContext` for the `401` unauthenticated check (preventing `Set-Cookie: rolnopolToken` leakage from `authenticatedUser` provisioning) and additionally verifies HTTP `403` on an invalid session token.
+  - Executes in Playwright's browserless `api` project (`tests/api/*.api.spec.ts`) structured with `test.step()` blocks for clear HTML report readability.
+  - Uses a clean cookie-free `APIRequestContext` for the `401` unauthenticated check (preventing `Set-Cookie: rolnopolToken` leakage from `authenticatedUser` provisioning), verifies HTTP `403` on an invalid session token, and validates response contracts at runtime with `zod`.
 
 ---
 
