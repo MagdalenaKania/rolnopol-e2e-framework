@@ -170,6 +170,8 @@ This repository was developed incrementally using GitHub Flow (`feature branch` 
    - **`Playwright Tests (Rolnopol)` (`e2e-tests`):** checks out `jaktestowac/rolnopol`, starts the server inside the runner, waits for `/api/v1/healthcheck`, runs the full regression suite (`npm test`), and uploads `playwright-report` (always), `test-results` traces/screenshots (on failure), and `rolnopol-logs` (on failure).
 2. **Branch Protection (`Protect main`):**
    - `main` requires Pull Requests and green **`Static Analysis & Formatting`** + **`Playwright Tests (Rolnopol)`** status checks before merging, alongside force-push and branch deletion protection.
+3. **Smart Docs-Only Optimization:**
+   - Instead of `paths-ignore` (which would leave Required status checks pending forever on docs-only PRs), `e2e-tests` inspects changed files inside the job: when only `*.md` or `docs/**` files change, it skips SUT startup and Playwright execution while still reporting a green check (and `quality` continues verifying Prettier formatting).
 
 ---
 
