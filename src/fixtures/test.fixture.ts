@@ -71,12 +71,16 @@ export const test = base.extend<FrameworkFixtures>({
       throw new Error("Register response missing expected session data or token");
     }
 
-    await use({
-      credentials,
-      user: session.user,
-      token: session.token,
-      loginTime: session.loginTime,
-    });
+    try {
+      await use({
+        credentials,
+        user: session.user,
+        token: session.token,
+        loginTime: session.loginTime,
+      });
+    } finally {
+      await authApi.deleteProfile(session.token).catch(() => undefined);
+    }
   },
 
   authenticatedPage: async ({ context, page, authenticatedUser }, use) => {
