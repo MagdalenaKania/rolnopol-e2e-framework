@@ -1,0 +1,119 @@
+name: CI — Quality & Playwright Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Static Analysis & Formatting
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout framework repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install framework dependencies
+        run: npm ci
+
+      - name: Run TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Verify Prettier formatting
+        run: npm run format:check
+
+  e2e-tests:
+    name: Playwright Tests (Rolnopol)
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout framework repository
+        uses: actions/checkout@v4
+
+      - name: Checkout Rolnopol SUT
+        uses: actions/checkout@v4
+        with:
+          repository: jaktestowac/rolnopol
+          path: .rolnopol
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install framework dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Install Rolnopol SUT dependencies
+        working-directory: .rolnopol
+        run: npm ci
+
+      - name: Start Rolnopol SUT and wait for healthcheck
+        run: |
+          (cd .rolnopol && nohup npm start > ../rolnopol.log 2>&1 &)
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/api/v1/healthcheck > /dev/null; then
+              echo "Rolnopol SUT is healthy on http://localhost:3000"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Rolnopol SUT failed to start within 30 seconds:"
+          cat rolnopol.log
+          exit 1
+
+      - name: Run Playwright test suite
+        env:
+          CI: "true"
+          TEST_ENV: ci
+          BASE_URL: http://localhost:3000
+          API_BASE_URL: http://localhost:3000/api/v1
+        run: npx playwright test --pass-with-no-tests
+
+      - name: Upload Playwright HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload failure traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload Rolnopol server logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rolnopol-logs
+          path: rolnopol.log
+          if-no-files-found: ignore
+          retention-days: 7
