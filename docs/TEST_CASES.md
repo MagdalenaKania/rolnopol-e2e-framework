@@ -8,7 +8,7 @@
 | :------- | :-------------------------------- | :-------------------------------------------------------------- | :------------------------------------------ | :------------ | :-------------------------------------------------------------------------- |
 | `TC-001` | UI E2E                            | User registration and login critical path                       | `/register.html`, `/login.html`             | `Implemented` | [tests/ui/auth.spec.ts](../tests/ui/auth.spec.ts)                           |
 | `TC-002` | UI E2E (Hybrid API + UI)          | Create farm field via UI and verify live stats                  | `/staff-fields.html`                        | `Implemented` | [tests/ui/fields-management.spec.ts](../tests/ui/fields-management.spec.ts) |
-| `TC-003` | REST API                          | Fields API authorization & CRUD lifecycle                       | `/api/v1/fields`                            | `Planned`     | `tests/api/fields.api.spec.ts`                                              |
+| `TC-003` | REST API                          | Fields API authorization & CRUD lifecycle                       | `/api/v1/fields`                            | `Implemented` | [tests/api/fields.api.spec.ts](../tests/api/fields.api.spec.ts)             |
 | `TC-004` | Frontend Integration (Mock Data)  | Render mocked fields list, total area calculation & empty state | `/staff-fields.html` (`GET /api/v1/fields`) | `Planned`     | `tests/integration/fields-mock-data.spec.ts`                                |
 | `TC-005` | Frontend Integration (Mock Error) | Graceful UI error display when fields API returns HTTP 500      | `/staff-fields.html` (`GET /api/v1/fields`) | `Planned`     | `tests/integration/fields-mock-error.spec.ts`                               |
 
@@ -66,6 +66,9 @@
   4. **Update (`PUT /api/v1/fields/:id`):** Sending updated `{ name, area }` returns HTTP `200` and persists the updated values.
   5. **Delete (`DELETE /api/v1/fields/:id`):** Returns HTTP `200`, and subsequent `GET /api/v1/fields` confirms the deleted field is no longer returned.
   6. **Negative ID validation:** Calling `DELETE /api/v1/fields/invalid-id` returns HTTP `400` (`Invalid ID format`).
+- **Implementation Notes:**
+  - Executes in Playwright's browserless `api` project (`tests/api/*.api.spec.ts`).
+  - Uses a clean cookie-free `APIRequestContext` for the `401` unauthenticated check (preventing `Set-Cookie: rolnopolToken` leakage from `authenticatedUser` provisioning) and additionally verifies HTTP `403` on an invalid session token.
 
 ---
 
